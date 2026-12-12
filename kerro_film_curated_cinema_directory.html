@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KERRO // FILM — Curated Cinema Directory</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        zinc: {
+                            850: '#18181b',
+                            900: '#111113',
+                            950: '#09090b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar for ultra-clean developer aesthetic */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+
+        /* Subtle grain overlay for cinematic depth */
+        .bg-grid-pattern {
+            background-image: radial-gradient(#27272a 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* Hide scrollbar for horizontal tag scrolling on mobile */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Drawer transitions */
+        .drawer-backdrop {
+            transition: opacity 0.2s ease-out;
+        }
+        .drawer-panel {
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+</head>
+<body class="bg-[#09090b] text-zinc-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col">
+
+    <!-- Top Sticky Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-[#09090b]/85 backdrop-blur-md border-b border-[#27272a]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-3 shrink-0">
+                <button onclick="resetAllFilters()" class="flex items-center gap-2.5 text-left group focus:outline-none">
+                    <div class="w-7 h-7 rounded bg-zinc-900 border border-[#27272a] group-hover:border-zinc-500 flex items-center justify-center transition-colors">
+                        <span class="font-mono text-xs font-bold text-emerald-400">K//</span>
+                    </div>
+                    <div>
+                        <span class="font-mono text-sm font-semibold tracking-tight text-zinc-100">KERRO<span class="text-zinc-500"> // </span>FILM</span>
+                        <span class="hidden md:inline-block ml-2 font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-zinc-900 border border-[#27272a] text-zinc-400">v2.4 INDEX</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Instant Search Input -->
+            <div class="flex-1 max-w-md relative">
+                <div class="relative flex items-center">
+                    <svg class="w-4 h-4 text-zinc-500 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input 
+                        id="searchInput"
+                        type="text" 
+                        placeholder="Search films, directors, tags..." 
+                        class="w-full bg-[#111113] border border-[#27272a] focus:border-zinc-500 rounded-lg pl-9 pr-14 py-1.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none transition-colors"
+                        autocomplete="off"
+                    >
+                    <div class="absolute right-2.5 flex items-center gap-1 pointer-events-none">
+                        <kbd class="font-mono text-[10px] text-zinc-400 bg-zinc-900 border border-[#27272a] px-1.5 py-0.5 rounded">/</kbd>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Controls: Watchlist & Infrastructure Modal -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button 
+                    id="watchlistToggleBtn"
+                    onclick="toggleWatchlistFilter()"
+                    class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111113] hover:bg-zinc-900 border border-[#27272a] text-xs font-medium text-zinc-300 transition-all"
+                    title="Filter saved watchlist"
+                >
+                    <svg id="watchlistHeaderIcon" class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Watchlist</span>
+                    <span id="watchlistCount" class="font-mono text-[11px] px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-300">0</span>
+                </button>
+
+                <button 
+                    onclick="openInfraModal()"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition-colors shadow-sm"
+                >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+                    </svg>
+                    <span class="hidden md:inline">TMDB Infra & Code</span>
+                    <span class="md:hidden">Infra</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Subheader / Hero Compact Directory Intro -->
+    <section class="border-b border-[#27272a] bg-[#09090b] bg-grid-pattern">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-7 sm:py-9">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#111113] border border-[#27272a] mb-3">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="font-mono text-[11px] text-zinc-400">ZERO-ALGORITHM CINEMA INDEX • STATIC JSON EDGE</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+                        High-Signal Film Directory
+                    </h1>
+                    <p class="text-sm text-zinc-400 mt-1.5 max-w-2xl">
+                        A fast, opinionated index of essential cinema. Filter by micro-genre, runtime constraints, or studio. Press <kbd class="font-mono text-xs px-1 py-0.5 bg-zinc-900 border border-[#27272a] rounded text-zinc-300">Cmd+K</kbd> anywhere to jump.
+                    </p>
+                </div>
+
+                <!-- Directory Telemetry Stats -->
+                <div class="flex items-center gap-4 font-mono text-xs text-zinc-400 bg-[#111113] border border-[#27272a] px-3.5 py-2 rounded-lg self-start md:self-auto">
+                    <div>
+                        <span class="text-zinc-500 block text-[10px]">INDEXED</span>
+                        <span id="totalCountDisplay" class="text-zinc-100 font-semibold">16 FILMS</span>
+                    </div>
+                    <div class="h-6 w-[1px] bg-[#27272a]"></div>
+                    <div>
+                        <span class="text-zinc-500 block text-[10px]">AVG RATING</span>
+                        <span id="avgRatingDisplay" class="text-emerald-400 font-semibold">8.3</span>
+                    </div>
+                    <div class="h-6 w-[1px] bg-[#27272a]"></div>
+                    <div>
+                        <span class="text-zinc-500 block text-[10px]">LATENCY</span>
+                        <span class="text-zinc-100 font-semibold">0.4ms</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filter Bar & Controls -->
+    <div class="sticky top-16 z-20 bg-[#09090b]/95 backdrop-blur border-b border-[#27272a]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            
+            <!-- Scrollable Tag Pills -->
+            <div id="tagContainer" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                <!-- Tag pills injected via JS -->
+            </div>
+
+            <!-- Right Controls: Sort & View Switcher -->
+            <div class="flex items-center justify-between lg:justify-end gap-2.5 shrink-0 pt-1 lg:pt-0 border-t lg:border-t-0 border-[#27272a]/60">
+                <span id="resultsLabel" class="font-mono text-xs text-zinc-500 mr-1">Showing 16</span>
+
+                <!-- Sort Dropdown -->
+                <div class="relative">
+                    <select 
+                        id="sortSelect" 
+                        onchange="handleSortChange(this.value)"
+                        class="appearance-none bg-[#111113] hover:bg-zinc-900 border border-[#27272a] rounded-lg pl-3 pr-8 py-1.5 text-xs font-mono text-zinc-300 focus:outline-none focus:border-zinc-500 cursor-pointer"
+                    >
+                        <option value="rank">SORT: CURATED RANK</option>
+                        <option value="rating">SORT: RATING (HIGH)</option>
+                        <option value="year_desc">SORT: YEAR (NEWEST)</option>
+                        <option value="year_asc">SORT: YEAR (OLDEST)</option>
+                        <option value="runtime">SORT: RUNTIME (SHORT)</option>
+                    </select>
+                    <svg class="w-3.5 h-3.5 text-zinc-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+
+                <!-- View Toggle Buttons (Grid vs Compact List) -->
+                <div class="flex items-center bg-[#111113] border border-[#27272a] rounded-lg p-0.5">
+                    <button 
+                        id="gridViewBtn"
+                        onclick="setViewMode('grid')"
+                        class="p-1.5 rounded-md bg-zinc-800 text-zinc-100 transition-colors"
+                        title="Grid View"
+                    >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                        </svg>
+                    </button>
+                    <button 
+                        id="listViewBtn"
+                        onclick="setViewMode('list')"
+                        class="p-1.5 rounded-md text-zinc-500 hover:text-zinc-300 transition-colors"
+                        title="Compact Table View"
+                    >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Directory Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        
+        <!-- Grid Container -->
+        <div id="moviesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            <!-- Movie Cards injected via JS -->
+        </div>
+
+        <!-- Compact Table Container (Hidden by default) -->
+        <div id="moviesList" class="hidden overflow-x-auto rounded-xl border border-[#27272a] bg-[#111113]">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-[#27272a] font-mono text-[11px] uppercase text-zinc-500 bg-zinc-900/50">
+                        <th class="py-3 px-4">#</th>
+                        <th class="py-3 px-4">Title</th>
+                        <th class="py-3 px-4 hidden sm:table-cell">Director</th>
+                        <th class="py-3 px-4">Year</th>
+                        <th class="py-3 px-4 hidden md:table-cell">Runtime</th>
+                        <th class="py-3 px-4 hidden lg:table-cell">Tags</th>
+                        <th class="py-3 px-4 text-right">Score</th>
+                        <th class="py-3 px-4 text-right">Save</th>
+                    </tr>
+                </thead>
+                <tbody id="moviesTableBody" class="divide-y divide-[#27272a] text-sm">
+                    <!-- Table rows injected via JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden py-20 text-center border border-dashed border-[#27272a] rounded-xl bg-[#111113]/50">
+            <p class="font-mono text-sm text-zinc-400 mb-2">NO MATCHING ENTRIES IN INDEX</p>
+            <p class="text-xs text-zinc-500 mb-4">Try clearing active tags or adjusting your search query.</p>
+            <button onclick="resetAllFilters()" class="px-3.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-200 border border-[#27272a] transition-colors">
+                RESET FILTERS
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="border-t border-[#27272a] bg-[#09090b] py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500 font-mono">
+            <div class="flex items-center gap-2">
+                <span class="text-zinc-300 font-semibold">KERRO // FILM</span>
+                <span>•</span>
+                <span>Static Directory Architecture</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="openInfraModal()" class="hover:text-zinc-300 transition-colors underline underline-offset-4">TMDB Sync Pipeline</button>
+                <span>•</span>
+                <span>LocalStorage Persisted</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MOVIE DETAIL SLIDE-OVER DRAWER                                        -->
+    <!-- ===================================================================== -->
+    <div id="movieDrawer" class="fixed inset-0 z-50 hidden" aria-modal="true" role="dialog">
+        <!-- Backdrop -->
+        <div id="drawerBackdrop" onclick="closeMovieDrawer()" class="fixed inset-0 bg-black/75 backdrop-blur-sm opacity-0 drawer-backdrop"></div>
+        
+        <!-- Slide-over Panel -->
+        <div id="drawerPanel" class="fixed inset-y-0 right-0 max-w-xl w-full bg-[#111113] border-l border-[#27272a] shadow-2xl transform translate-x-full drawer-panel flex flex-col overflow-hidden">
+            
+            <!-- Drawer Top Header -->
+            <div class="px-5 py-4 border-b border-[#27272a] flex items-center justify-between bg-[#09090b]">
+                <div class="flex items-center gap-2 font-mono text-xs text-zinc-400">
+                    <span id="drawerIndexBadge" class="px-2 py-0.5 rounded bg-zinc-900 border border-[#27272a] text-emerald-400">#01</span>
+                    <span id="drawerTmdbId">TMDB: 000000</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button 
+                        id="drawerBookmarkBtn"
+                        class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#27272a] text-xs font-medium transition-colors"
+                    >
+                        <!-- Injected dynamically -->
+                    </button>
+                    <button onclick="closeMovieDrawer()" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors" title="Close (Esc)">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Drawer Scrollable Body -->
+            <div id="drawerContent" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+                <!-- Populated dynamically via openMovieDrawer(id) -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TMDB INFRASTRUCTURE & CODE MODAL                                      -->
+    <!-- ===================================================================== -->
+    <div id="infraModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" aria-modal="true" role="dialog">
+        <div onclick="closeInfraModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm"></div>
+        
+        <div class="relative w-full max-w-4xl max-h-[88vh] bg-[#111113] border border-[#27272a] rounded-2xl shadow-2xl flex flex-col overflow-hidden z-10">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-[#27272a] bg-[#09090b] flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <h2 class="font-mono text-sm font-bold text-zinc-100">INFRASTRUCTURE // TMDB STATIC PIPELINE</h2>
+                    </div>
+                    <p class="text-xs text-zinc-400 mt-0.5">Zero-database architecture: Fetch via TMDB API at build time, serve static JSON at edge.</p>
+                </div>
+                <button onclick="closeInfraModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Infrastructure Tabs -->
+            <div class="flex items-center gap-1 px-6 pt-3 border-b border-[#27272a] bg-[#09090b] overflow-x-auto no-scrollbar">
+                <button onclick="switchInfraTab('script')" id="tab-script" class="infra-tab px-3 py-2 text-xs font-mono border-b-2 border-emerald-400 text-zinc-100">
+                    1. scripts/fetch-movies.js
+                </button>
+                <button onclick="switchInfraTab('schema')" id="tab-schema" class="infra-tab px-3 py-2 text-xs font-mono border-b-2 border-transparent text-zinc-400 hover:text-zinc-200">
+                    2. data/movies.json
+                </button>
+                <button onclick="switchInfraTab('deploy')" id="tab-deploy" class="infra-tab px-3 py-2 text-xs font-mono border-b-2 border-transparent text-zinc-400 hover:text-zinc-200">
+                    3. vercel.json & GitHub Action
+                </button>
+            </div>
+
+            <!-- Code Viewer Container -->
+            <div class="flex-1 overflow-y-auto p-6 bg-[#09090b] relative">
+                <div class="flex items-center justify-between mb-3">
+                    <span id="infraFileDesc" class="text-xs text-zinc-400">Node.js script to hydrate curated TMDB IDs into a local static JSON cache.</span>
+                    <button onclick="copyCurrentInfraCode()" id="copyInfraBtn" class="flex items-center gap-1.5 px-3 py-1 rounded-md bg-zinc-800 hover:bg-zinc-700 border border-[#27272a] text-xs font-mono text-zinc-200 transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>COPY FILE</span>
+                    </button>
+                </div>
+
+                <pre class="p-4 rounded-xl bg-[#111113] border border-[#27272a] overflow-x-auto text-xs font-mono text-zinc-300 leading-relaxed"><code id="infraCodeBlock"></code></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION LOGIC & CURATED DATASET                                   -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * Curated high-signal movie catalog.
+         * Includes bespoke typographic color palettes for procedural SVG poster rendering
+         * so zero external poster URLs ever fail or rate-limit.
+         */
+        const MOVIES_DATA = [
+            {
+                id: 1,
+                tmdbId: 335984,
+                rank: 1,
+                title: "Blade Runner 2049",
+                year: 2017,
+                director: "Denis Villeneuve",
+                runtime: 164,
+                rating: 8.0,
+                tags: ["Sci-Fi", "Neo-Noir", "Mind-Bending"],
+                studio: "Alcon / Warner Bros",
+                palette: { bg: "#18100c", accent: "#f97316", secondary: "#38bdf8" },
+                aspectCode: "2.39:1 // DEAKINS",
+                synopsis: "Young Blade Runner K's discovery of a long-buried secret leads him to track down former Blade Runner Rick Deckard, who's been missing for thirty years.",
+                cast: ["Ryan Gosling", "Harrison Ford", "Ana de Armas", "Sylvia Hoeks"],
+                streaming: ["Max", "Apple TV"],
+                imdbId: "tt1856101",
+                letterboxdSlug: "blade-runner-2049",
+                trailerQuery: "Blade Runner 2049 Official Trailer"
+            },
+            {
+                id: 2,
+                tmdbId: 496243,
+                rank: 2,
+                title: "Parasite",
+                year: 2019,
+                director: "Bong Joon-ho",
+                runtime: 132,
+                rating: 8.5,
+                tags: ["Thriller", "Drama"],
+                studio: "Barunson E&A",
+                palette: { bg: "#0c1410", accent: "#10b981", secondary: "#a3e635" },
+                aspectCode: "2.39:1 // SEOUL",
+                synopsis: "Greed and class discrimination threaten the newly formed symbiotic relationship between the wealthy Park family and the destitute Kim clan.",
+                cast: ["Song Kang-ho", "Lee Sun-kyun", "Cho Yeo-jeong", "Choi Woo-shik"],
+                streaming: ["Max", "Hulu"],
+                imdbId: "tt6751668",
+                letterboxdSlug: "parasite-2019",
+                trailerQuery: "Parasite Official Trailer"
+            },
+            {
+                id: 3,
+                tmdbId: 264660,
+                rank: 3,
+                title: "Ex Machina",
+                year: 2014,
+                director: "Alex Garland",
+                runtime: 108,
+                rating: 7.7,
+                tags: ["Sci-Fi", "Thriller", "A24", "Under 2h", "Mind-Bending"],
+                studio: "A24 / Film4",
+                palette: { bg: "#140c0e", accent: "#f43f5e", secondary: "#e4e4e7" },
+                aspectCode: "2.39:1 // TURING",
+                synopsis: "A young programmer is selected to participate in a ground-breaking experiment in synthetic intelligence by evaluating the human qualities of a highly advanced humanoid A.I.",
+                cast: ["Domhnall Gleeson", "Alicia Vikander", "Oscar Isaac"],
+                streaming: ["Max", "Prime Video"],
+                imdbId: "tt0470752",
+                letterboxdSlug: "ex-machina-2014",
+                trailerQuery: "Ex Machina Official Trailer"
+            },
+            {
+                id: 4,
+                tmdbId: 329865,
+                rank: 4,
+                title: "Arrival",
+                year: 2016,
+                director: "Denis Villeneuve",
+                runtime: 116,
+                rating: 7.9,
+                tags: ["Sci-Fi", "Drama", "Mind-Bending", "Under 2h"],
+                studio: "Paramount",
+                palette: { bg: "#0f1115", accent: "#94a3b8", secondary: "#e2e8f0" },
+                aspectCode: "2.39:1 // HEPTAPOD",
+                synopsis: "A linguist works with the military to communicate with alien lifeforms after twelve mysterious spacecraft appear around the world.",
+                cast: ["Amy Adams", "Jeremy Renner", "Forest Whitaker"],
+                streaming: ["Paramount+", "MGM+"],
+                imdbId: "tt2543164",
+                letterboxdSlug: "arrival-2016",
+                trailerQuery: "Arrival Official Trailer"
+            },
+            {
+                id: 5,
+                tmdbId: 807,
+                rank: 5,
+                title: "Se7en",
+                year: 1995,
+                director: "David Fincher",
+                runtime: 127,
+                rating: 8.6,
+                tags: ["Thriller", "Neo-Noir", "90s"],
+                studio: "New Line Cinema",
+                palette: { bg: "#12110c", accent: "#eab308", secondary: "#71717a" },
+                aspectCode: "2.39:1 // ENR SILVER",
+                synopsis: "Two detectives, a rookie and a veteran, hunt a serial killer who uses the seven deadly sins as his motives.",
+                cast: ["Brad Pitt", "Morgan Freeman", "Gwyneth Paltrow", "Kevin Spacey"],
+                streaming: ["Netflix", "Apple TV"],
+                imdbId: "tt0114369",
+                letterboxdSlug: "se7en",
+                trailerQuery: "Se7en 1995 Trailer"
+            },
+            {
+                id: 6,
+                tmdbId: 244786,
+                rank: 6,
+                title: "Whiplash",
+                year: 2014,
+                director: "Damien Chazelle",
+                runtime: 106,
+                rating: 8.5,
+                tags: ["Drama", "Under 2h"],
+                studio: "Sony Pictures Classics",
+                palette: { bg: "#16110a", accent: "#f59e0b", secondary: "#fef3c7" },
+                aspectCode: "2.39:1 // 400 BPM",
+                synopsis: "A promising young drummer enrolls at a cut-throat music conservatory where his dreams of greatness are mentored by an instructor who will stop at nothing to realize a student's potential.",
+                cast: ["Miles Teller", "J.K. Simmons", "Paul Reiser"],
+                streaming: ["Netflix", "Prime Video"],
+                imdbId: "tt2582802",
+                letterboxdSlug: "whiplash-2014",
+                trailerQuery: "Whiplash Official Trailer"
+            },
+            {
+                id: 7,
+                tmdbId: 470044,
+                rank: 7,
+                title: "Uncut Gems",
+                year: 2019,
+                director: "Josh & Benny Safdie",
+                runtime: 135,
+                rating: 7.4,
+                tags: ["Thriller", "Drama", "A24"],
+                studio: "A24",
+                palette: { bg: "#091316", accent: "#06b6d4", secondary: "#f43f5e" },
+                aspectCode: "2.39:1 // 35MM",
+                synopsis: "With his debts mounting and angry collectors closing in, a fast-talking New York City jeweler risks everything in hope of staying afloat and alive.",
+                cast: ["Adam Sandler", "Julia Fox", "Kevin Garnett", "LaKeith Stanfield"],
+                streaming: ["Netflix", "Max"],
+                imdbId: "tt5727208",
+                letterboxdSlug: "uncut-gems",
+                trailerQuery: "Uncut Gems Official Trailer"
+            },
+            {
+                id: 8,
+                tmdbId: 603,
+                rank: 8,
+                title: "The Matrix",
+                year: 1999,
+                director: "Lana & Lilly Wachowski",
+                runtime: 136,
+                rating: 8.7,
+                tags: ["Sci-Fi", "Mind-Bending", "90s"],
+                studio: "Warner Bros",
+                palette: { bg: "#07130b", accent: "#22c55e", secondary: "#86efac" },
+                aspectCode: "2.39:1 // ZION",
+                synopsis: "When a beautiful stranger leads computer hacker Neo to a forbidding underworld, he discovers the shocking truth--the life he knows is the elaborate deception of an evil cyber-intelligence.",
+                cast: ["Keanu Reeves", "Laurence Fishburne", "Carrie-Anne Moss", "Hugo Weaving"],
+                streaming: ["Max", "Prime Video"],
+                imdbId: "tt0133093",
+                letterboxdSlug: "the-matrix",
+                trailerQuery: "The Matrix 1999 Trailer"
+            },
+            {
+                id: 9,
+                tmdbId: 545611,
+                rank: 9,
+                title: "Everything Everywhere All at Once",
+                year: 2022,
+                director: "Daniel Kwan, Daniel Scheinert",
+                runtime: 139,
+                rating: 7.8,
+                tags: ["Sci-Fi", "Drama", "A24", "Mind-Bending"],
+                studio: "A24",
+                palette: { bg: "#140e1a", accent: "#c084fc", secondary: "#fb7185" },
+                aspectCode: "MULTI-ASPECT",
+                synopsis: "A middle-aged Chinese immigrant is swept up into an insane adventure in which she alone can save existence by exploring other universes and connecting with the lives she could have led.",
+                cast: ["Michelle Yeoh", "Stephanie Hsu", "Ke Huy Quan", "Jamie Lee Curtis"],
+                streaming: ["Showtime", "Paramount+"],
+                imdbId: "tt6710474",
+                letterboxdSlug: "everything-everywhere-all-at-once",
+                trailerQuery: "Everything Everywhere All at Once Trailer"
+            },
+            {
+                id: 10,
+                tmdbId: 242582,
+                rank: 10,
+                title: "Nightcrawler",
+                year: 2014,
+                director: "Dan Gilroy",
+                runtime: 117,
+                rating: 7.8,
+                tags: ["Thriller", "Neo-Noir", "Under 2h"],
+                studio: "Open Road Films",
+                palette: { bg: "#141008", accent: "#facc15", secondary: "#ef4444" },
+                aspectCode: "2.39:1 // LA NIGHT",
+                synopsis: "When Louis Bloom, a con man desperate for work, muscles into the world of L.A. crime journalism, he blurs the line between observer and participant to become the star of his own story.",
+                cast: ["Jake Gyllenhaal", "Rene Russo", "Riz Ahmed", "Bill Paxton"],
+                streaming: ["Starz", "Apple TV"],
+                imdbId: "tt2872718",
+                letterboxdSlug: "nightcrawler",
+                trailerQuery: "Nightcrawler Official Trailer"
+            },
+            {
+                id: 11,
+                tmdbId: 77,
+                rank: 11,
+                title: "Memento",
+                year: 2000,
+                director: "Christopher Nolan",
+                runtime: 113,
+                rating: 8.4,
+                tags: ["Thriller", "Neo-Noir", "Mind-Bending", "Under 2h"],
+                studio: "Newmarket",
+                palette: { bg: "#0d1117", accent: "#60a5fa", secondary: "#f8fafc" },
+                aspectCode: "2.39:1 // POLAROID",
+                synopsis: "A man with short-term memory loss attempts to track down his wife's murderer using Polaroid photographs and tattoos to keep track of information he cannot remember.",
+                cast: ["Guy Pearce", "Carrie-Anne Moss", "Joe Pantoliano"],
+                streaming: ["Peacock", "Prime Video"],
+                imdbId: "tt0209144",
+                letterboxdSlug: "memento",
+                trailerQuery: "Memento 2000 Trailer"
+            },
+            {
+                id: 12,
+                tmdbId: 64690,
+                rank: 12,
+                title: "Drive",
+                year: 2011,
+                director: "Nicolas Winding Refn",
+                runtime: 100,
+                rating: 7.8,
+                tags: ["Thriller", "Neo-Noir", "Drama", "Under 2h"],
+                studio: "FilmDistrict",
+                palette: { bg: "#170b14", accent: "#ec4899", secondary: "#22d3ee" },
+                aspectCode: "2.39:1 // SYNTH",
+                synopsis: "A mysterious Hollywood stuntman and mechanic moonlights as a getaway driver and finds himself in trouble when he helps out his neighbor.",
+                cast: ["Ryan Gosling", "Carey Mulligan", "Bryan Cranston", "Oscar Isaac"],
+                streaming: ["Prime Video", "Apple TV"],
+                imdbId: "tt0780504",
+                letterboxdSlug: "drive-2011",
+                trailerQuery: "Drive 2011 Trailer"
+            },
+            {
+                id: 13,
+                tmdbId: 503919,
+                rank: 13,
+                title: "The Lighthouse",
+                year: 2019,
+                director: "Robert Eggers",
+                runtime: 109,
+                rating: 7.4,
+                tags: ["Drama", "Thriller", "A24", "Under 2h", "Mind-Bending"],
+                studio: "A24",
+                palette: { bg: "#111113", accent: "#e4e4e7", secondary: "#71717a" },
+                aspectCode: "1.19:1 // ORTHO 35MM",
+                synopsis: "Two lighthouse keepers try to maintain their sanity while living on a remote and mysterious New England island in the 1890s.",
+                cast: ["Robert Pattinson", "Willem Dafoe"],
+                streaming: ["Max", "Prime Video"],
+                imdbId: "tt7984734",
+                letterboxdSlug: "the-lighthouse-2019",
+                trailerQuery: "The Lighthouse Official Trailer"
+            },
+            {
+                id: 14,
+                tmdbId: 146233,
+                rank: 14,
+                title: "Prisoners",
+                year: 2013,
+                director: "Denis Villeneuve",
+                runtime: 153,
+                rating: 8.2,
+                tags: ["Thriller", "Drama", "Neo-Noir"],
+                studio: "Alcon / Warner Bros",
+                palette: { bg: "#0d1214", accent: "#38bdf8", secondary: "#94a3b8" },
+                aspectCode: "1.85:1 // DEAKINS",
+                synopsis: "When Keller Dover's daughter and her friend go missing, he takes matters into his own hands as the police pursue multiple leads and the pressure mounts.",
+                cast: ["Hugh Jackman", "Jake Gyllenhaal", "Viola Davis", "Paul Dano"],
+                streaming: ["Netflix", "Max"],
+                imdbId: "tt1392214",
+                letterboxdSlug: "prisoners",
+                trailerQuery: "Prisoners Official Trailer"
+            },
+            {
+                id: 15,
+                tmdbId: 666277,
+                rank: 15,
+                title: "Past Lives",
+                year: 2023,
+                director: "Celine Song",
+                runtime: 106,
+                rating: 7.8,
+                tags: ["Drama", "A24", "Under 2h"],
+                studio: "A24",
+                palette: { bg: "#0e121a", accent: "#818cf8", secondary: "#fda4af" },
+                aspectCode: "1.85:1 // 35MM",
+                synopsis: "Nora and Hae Sung, two deeply connected childhood friends, are wrest apart after Nora's family emigrates from South Korea. Two decades later, they are reunited in New York for one fateful week.",
+                cast: ["Greta Lee", "Teo Yoo", "John Magaro"],
+                streaming: ["Paramount+", "Showtime"],
+                imdbId: "tt13238346",
+                letterboxdSlug: "past-lives",
+                trailerQuery: "Past Lives Official Trailer"
+            },
+            {
+                id: 16,
+                tmdbId: 4553,
+                rank: 16,
+                title: "Heat",
+                year: 1995,
+                director: "Michael Mann",
+                runtime: 170,
+                rating: 8.3,
+                tags: ["Thriller", "Drama", "Neo-Noir", "90s"],
+                studio: "Warner Bros",
+                palette: { bg: "#0b1118", accent: "#3b82f6", secondary: "#cbd5e1" },
+                aspectCode: "2.39:1 // MANN",
+                synopsis: "A group of high-end professional thieves start to feel the heat from the LAPD when they unknowingly leave a clue at their latest heist.",
+                cast: ["Al Pacino", "Robert De Niro", "Val Kilmer", "Jon Voight"],
+                streaming: ["Hulu", "Prime Video"],
+                imdbId: "tt0113277",
+                letterboxdSlug: "heat-1995",
+                trailerQuery: "Heat 1995 Official Trailer"
+            }
+        ];
+
+        const ALL_TAGS = [
+            "All",
+            "Sci-Fi",
+            "Thriller",
+            "Drama",
+            "Neo-Noir",
+            "Mind-Bending",
+            "Under 2h",
+            "A24",
+            "90s"
+        ];
+
+        // Application State
+        let state = {
+            searchQuery: "",
+            selectedTag: "All",
+            sortBy: "rank",
+            viewMode: "grid", // 'grid' | 'list'
+            watchlistOnly: false,
+            watchlist: JSON.parse(localStorage.getItem("kerro_film_watchlist") || "[]"),
+            activeInfraTab: "script"
+        };
+
+        /**
+         * Procedural Swiss-Grid / Criterion-style SVG Poster Generator.
+         * Guarantees crisp vector artwork with zero external image failures.
+         */
+        function generatePosterSVG(movie, large = false) {
+            const { bg, accent, secondary } = movie.palette;
+            const rankStr = String(movie.rank).padStart(2, '0');
+            // Split long titles cleanly for SVG rendering
+            const words = movie.title.toUpperCase().split(' ');
+            let lines = [];
+            let currentLine = "";
+            words.forEach(w => {
+                if ((currentLine + " " + w).trim().length <= 14) {
+                    currentLine = (currentLine + " " + w).trim();
+                } else {
+                    if (currentLine) lines.push(currentLine);
+                    currentLine = w;
+                }
+            });
+            if (currentLine) lines.push(currentLine);
+            lines = lines.slice(0, 4);
+
+            const titleSvg = lines.map((line, idx) => `
+                <text x="16" y="${175 + idx * 24}" fill="#f4f4f5" font-family="Inter, sans-serif" font-weight="700" font-size="20" letter-spacing="-0.5">
+                    ${escapeXml(line)}
+                </text>
+            `).join('');
+
+            return `
+                <svg viewBox="0 0 240 340" class="w-full h-full object-cover select-none block" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="glow-${movie.id}" cx="80%" cy="20%" r="70%">
+                            <stop offset="0%" stop-color="${accent}" stop-opacity="0.32" />
+                            <stop offset="100%" stop-color="${bg}" stop-opacity="0" />
+                        </radialGradient>
+                        <pattern id="grid-${movie.id}" width="20" height="20" patternUnits="userSpaceOnUse">
+                            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+                        </pattern>
+                    </defs>
+
+                    <!-- Base Canvas -->
+                    <rect width="240" height="340" fill="${bg}" />
+                    <rect width="240" height="340" fill="url(#grid-${movie.id})" />
+                    <rect width="240" height="340" fill="url(#glow-${movie.id})" />
+
+                    <!-- Top Editorial Metadata Bar -->
+                    <line x1="16" y1="22" x2="224" y2="22" stroke="${accent}" stroke-opacity="0.6" stroke-width="1.5" />
+                    <text x="16" y="38" fill="${accent}" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">
+                        INDEX // ${rankStr}
+                    </text>
+                    <text x="224" y="38" text-anchor="end" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="10">
+                        ${movie.year}
+                    </text>
+
+                    <!-- Geometric Cinema Motif -->
+                    <circle cx="182" cy="96" r="36" fill="none" stroke="${accent}" stroke-opacity="0.35" stroke-width="1" />
+                    <circle cx="182" cy="96" r="22" fill="none" stroke="${secondary}" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="3 3" />
+                    <line x1="140" y1="96" x2="224" y2="96" stroke="${accent}" stroke-opacity="0.25" stroke-width="1" />
+                    <line x1="182" y1="54" x2="182" y2="138" stroke="${accent}" stroke-opacity="0.25" stroke-width="1" />
+
+                    <!-- Film Title Typography -->
+                    ${titleSvg}
+
+                    <!-- Bottom Technical Spec Footer -->
+                    <line x1="16" y1="286" x2="224" y2="286" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1" />
+                    <text x="16" y="303" fill="#d4d4d8" font-family="Inter, sans-serif" font-size="10" font-weight="500">
+                        ${escapeXml(movie.director.toUpperCase())}
+                    </text>
+                    <text x="16" y="319" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="8.5">
+                        ${escapeXml(movie.aspectCode)}
+                    </text>
+                    <text x="224" y="319" text-anchor="end" fill="${accent}" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">
+                        ${movie.runtime}M
+                    </text>
+                </svg>
+            `;
+        }
+
+        function escapeXml(unsafe) {
+            return unsafe.replace(/[<>&'"]/g, c => ({
+                '<': '&lt;', '>': '&gt;', '&': '&amp;', '\'': '&apos;', '"': '&quot;'
+            }[c]));
+        }
+
+        /**
+         * Filtering & Sorting Pipeline
+         */
+        function getFilteredMovies() {
+            const q = state.searchQuery.trim().toLowerCase();
+
+            let filtered = MOVIES_DATA.filter(movie => {
+                // Watchlist filter
+                if (state.watchlistOnly && !state.watchlist.includes(movie.id)) {
+                    return false;
+                }
+
+                // Tag filter
+                if (state.selectedTag !== "All") {
+                    if (!movie.tags.includes(state.selectedTag)) return false;
+                }
+
+                // Search query filter
+                if (q) {
+                    const haystack = [
+                        movie.title,
+                        movie.director,
+                        String(movie.year),
+                        movie.studio,
+                        ...movie.tags,
+                        ...movie.cast
+                    ].join(" ").toLowerCase();
+                    if (!haystack.includes(q)) return false;
+                }
+
+                return true;
+            });
+
+            // Sorting
+            filtered.sort((a, b) => {
+                switch (state.sortBy) {
+                    case "rating":
+                        return b.rating - a.rating;
+                    case "year_desc":
+                        return b.year - a.year;
+                    case "year_asc":
+                        return a.year - b.year;
+                    case "runtime":
+                        return a.runtime - b.runtime;
+                    case "rank":
+                    default:
+                        return a.rank - b.rank;
+                }
+            });
+
+            return filtered;
+        }
+
+        /**
+         * Render Tag Filter Pills
+         */
+        function renderTags() {
+            const container = document.getElementById("tagContainer");
+            container.innerHTML = ALL_TAGS.map(tag => {
+                const isActive = state.selectedTag === tag;
+                const activeClasses = isActive
+                    ? "bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold"
+                    : "bg-[#111113] text-zinc-400 hover:text-zinc-200 hover:border-zinc-600 border-[#27272a]";
+
+                return `
+                    <button 
+                        onclick="selectTag('${tag}')"
+                        class="px-3 py-1 rounded-full border text-xs whitespace-nowrap transition-all ${activeClasses}"
+                    >
+                        ${tag}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Render Main Directory (Grid or List)
+         */
+        function renderDirectory() {
+            const movies = getFilteredMovies();
+            const gridEl = document.getElementById("moviesGrid");
+            const listEl = document.getElementById("moviesList");
+            const tableBodyEl = document.getElementById("moviesTableBody");
+            const emptyEl = document.getElementById("emptyState");
+            const resultsLabel = document.getElementById("resultsLabel");
+
+            resultsLabel.textContent = `Showing ${movies.length} of ${MOVIES_DATA.length}`;
+            updateWatchlistHeaderUI();
+
+            if (movies.length === 0) {
+                gridEl.classList.add("hidden");
+                listEl.classList.add("hidden");
+                emptyEl.classList.remove("hidden");
+                return;
+            }
+
+            emptyEl.classList.add("hidden");
+
+            if (state.viewMode === "grid") {
+                gridEl.classList.remove("hidden");
+                listEl.classList.add("hidden");
+
+                gridEl.innerHTML = movies.map(movie => {
+                    const isSaved = state.watchlist.includes(movie.id);
+                    return `
+                        <article 
+                            onclick="openMovieDrawer(${movie.id})"
+                            class="group relative bg-[#111113] border border-[#27272a] hover:border-zinc-500 rounded-xl overflow-hidden flex flex-col cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/50"
+                        >
+                            <!-- Poster Wrapper -->
+                            <div class="relative aspect-[24/34] w-full overflow-hidden border-b border-[#27272a] bg-zinc-950">
+                                ${generatePosterSVG(movie)}
+
+                                <!-- Top Right Quick Bookmark Button -->
+                                <button 
+                                    onclick="event.stopPropagation(); toggleWatchlist(${movie.id})"
+                                    class="absolute top-2.5 right-2.5 p-1.5 rounded-lg backdrop-blur-md border transition-all ${
+                                        isSaved 
+                                        ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-300" 
+                                        : "bg-black/60 border-white/10 text-zinc-400 opacity-0 group-hover:opacity-100 hover:text-white"
+                                    }"
+                                    title="${isSaved ? 'Remove from Watchlist' : 'Save to Watchlist'}"
+                                >
+                                    <svg class="w-3.5 h-3.5" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                                    </svg>
+                                </button>
+
+                                <!-- Rating Pill Overlay -->
+                                <div class="absolute bottom-2.5 right-2.5 px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-sm border border-white/10 font-mono text-[11px] font-semibold text-emerald-400">
+                                    ★ ${movie.rating.toFixed(1)}
+                                </div>
+                            </div>
+
+                            <!-- Card Metadata Footer -->
+                            <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+                                <div>
+                                    <h3 class="text-sm font-semibold text-zinc-100 group-hover:text-white line-clamp-1 leading-snug">
+                                        ${movie.title}
+                                    </h3>
+                                    <p class="text-xs text-zinc-400 line-clamp-1 mt-0.5">
+                                        ${movie.director}
+                                    </p>
+                                </div>
+
+                                <div class="flex items-center justify-between pt-2 border-t border-[#27272a]/70 font-mono text-[11px] text-zinc-500">
+                                    <span>${movie.year} • ${movie.runtime}m</span>
+                                    <span class="text-zinc-400 truncate max-w-[85px]">${movie.tags[0]}</span>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+            } else {
+                // Compact Table / Directory View
+                gridEl.classList.add("hidden");
+                listEl.classList.remove("hidden");
+
+                tableBodyEl.innerHTML = movies.map(movie => {
+                    const isSaved = state.watchlist.includes(movie.id);
+                    return `
+                        <tr 
+                            onclick="openMovieDrawer(${movie.id})"
+                            class="hover:bg-zinc-900/90 cursor-pointer transition-colors group"
+                        >
+                            <td class="py-3 px-4 font-mono text-xs text-zinc-500">
+                                ${String(movie.rank).padStart(2, '0')}
+                            </td>
+                            <td class="py-3 px-4">
+                                <div class="font-medium text-zinc-100 group-hover:text-emerald-400 transition-colors">
+                                    ${movie.title}
+                                </div>
+                                <div class="text-xs text-zinc-500 sm:hidden">${movie.director}</div>
+                            </td>
+                            <td class="py-3 px-4 text-xs text-zinc-400 hidden sm:table-cell">
+                                ${movie.director}
+                            </td>
+                            <td class="py-3 px-4 font-mono text-xs text-zinc-400">
+                                ${movie.year}
+                            </td>
+                            <td class="py-3 px-4 font-mono text-xs text-zinc-400 hidden md:table-cell">
+                                ${movie.runtime} min
+                            </td>
+                            <td class="py-3 px-4 hidden lg:table-cell">
+                                <div class="flex flex-wrap gap-1">
+                                    ${movie.tags.slice(0, 3).map(t => `
+                                        <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-[#27272a] font-mono text-[10px] text-zinc-400">${t}</span>
+                                    `).join('')}
+                                </div>
+                            </td>
+                            <td class="py-3 px-4 text-right font-mono text-xs font-semibold text-emerald-400">
+                                ${movie.rating.toFixed(1)}
+                            </td>
+                            <td class="py-3 px-4 text-right">
+                                <button 
+                                    onclick="event.stopPropagation(); toggleWatchlist(${movie.id})"
+                                    class="p-1.5 rounded hover:bg-zinc-800 ${isSaved ? 'text-emerald-400' : 'text-zinc-500 hover:text-zinc-200'}"
+                                    title="Bookmark"
+                                >
+                                    <svg class="w-4 h-4 inline" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                                    </svg>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        /**
+         * User Actions & State Handlers
+         */
+        function selectTag(tag) {
+            state.selectedTag = tag;
+            renderTags();
+            renderDirectory();
+        }
+
+        function handleSortChange(val) {
+            state.sortBy = val;
+            renderDirectory();
+        }
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            const gridBtn = document.getElementById("gridViewBtn");
+            const listBtn = document.getElementById("listViewBtn");
+
+            if (mode === "grid") {
+                gridBtn.className = "p-1.5 rounded-md bg-zinc-800 text-zinc-100 transition-colors";
+                listBtn.className = "p-1.5 rounded-md text-zinc-500 hover:text-zinc-300 transition-colors";
+            } else {
+                listBtn.className = "p-1.5 rounded-md bg-zinc-800 text-zinc-100 transition-colors";
+                gridBtn.className = "p-1.5 rounded-md text-zinc-500 hover:text-zinc-300 transition-colors";
+            }
+            renderDirectory();
+        }
+
+        function toggleWatchlist(movieId) {
+            const idx = state.watchlist.indexOf(movieId);
+            if (idx > -1) {
+                state.watchlist.splice(idx, 1);
+            } else {
+                state.watchlist.push(movieId);
+            }
+            localStorage.setItem("kerro_film_watchlist", JSON.stringify(state.watchlist));
+            renderDirectory();
+
+            // If drawer is currently open for this movie, update its button
+            const drawerBtn = document.getElementById("drawerBookmarkBtn");
+            if (drawerBtn && Number(drawerBtn.dataset.movieId) === movieId) {
+                updateDrawerBookmarkButton(movieId);
+            }
+        }
+
+        function toggleWatchlistFilter() {
+            state.watchlistOnly = !state.watchlistOnly;
+            renderDirectory();
+        }
+
+        function updateWatchlistHeaderUI() {
+            const btn = document.getElementById("watchlistToggleBtn");
+            const countBadge = document.getElementById("watchlistCount");
+            const icon = document.getElementById("watchlistHeaderIcon");
+
+            countBadge.textContent = state.watchlist.length;
+
+            if (state.watchlistOnly) {
+                btn.classList.add("border-emerald-500/60", "bg-emerald-950/30", "text-emerald-200");
+                icon.classList.remove("text-zinc-400");
+                icon.classList.add("text-emerald-400");
+                icon.setAttribute("fill", "currentColor");
+            } else {
+                btn.classList.remove("border-emerald-500/60", "bg-emerald-950/30", "text-emerald-200");
+                icon.classList.add("text-zinc-400");
+                icon.classList.remove("text-emerald-400");
+                icon.setAttribute("fill", "none");
+            }
+        }
+
+        function resetAllFilters() {
+            state.searchQuery = "";
+            state.selectedTag = "All";
+            state.watchlistOnly = false;
+            state.sortBy = "rank";
+            document.getElementById("searchInput").value = "";
+            document.getElementById("sortSelect").value = "rank";
+            renderTags();
+            renderDirectory();
+        }
+
+        /**
+         * Slide-Over Movie Detail Drawer
+         */
+        function openMovieDrawer(movieId) {
+            const movie = MOVIES_DATA.find(m => m.id === movieId);
+            if (!movie) return;
+
+            const drawer = document.getElementById("movieDrawer");
+            const backdrop = document.getElementById("drawerBackdrop");
+            const panel = document.getElementById("drawerPanel");
+            const content = document.getElementById("drawerContent");
+
+            document.getElementById("drawerIndexBadge").textContent = `#${String(movie.rank).padStart(2, '0')}`;
+            document.getElementById("drawerTmdbId").textContent = `TMDB ID: ${movie.tmdbId}`;
+
+            const drawerBtn = document.getElementById("drawerBookmarkBtn");
+            drawerBtn.dataset.movieId = movie.id;
+            drawerBtn.onclick = () => toggleWatchlist(movie.id);
+            updateDrawerBookmarkButton(movie.id);
+
+            const trailerUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(movie.trailerQuery)}`;
+            const letterboxdUrl = `https://letterboxd.com/film/${movie.letterboxdSlug}/`;
+            const imdbUrl = `https://www.imdb.com/title/${movie.imdbId}/`;
+
+            content.innerHTML = `
+                <div class="flex flex-col sm:flex-row gap-5">
+                    <!-- Poster -->
+                    <div class="w-40 sm:w-44 aspect-[24/34] rounded-xl overflow-hidden border border-[#27272a] shrink-0 shadow-lg mx-auto sm:mx-0">
+                        ${generatePosterSVG(movie, true)}
+                    </div>
+
+                    <!-- Primary Metadata -->
+                    <div class="flex-1 space-y-3">
+                        <div>
+                            <div class="flex items-center gap-2 font-mono text-xs text-zinc-400 mb-1">
+                                <span>${movie.year}</span>
+                                <span>•</span>
+                                <span>${movie.runtime} MIN</span>
+                                <span>•</span>
+                                <span class="text-emerald-400 font-semibold">★ ${movie.rating.toFixed(1)} / 10</span>
+                            </div>
+                            <h2 class="text-2xl font-bold text-zinc-100 leading-tight">${movie.title}</h2>
+                            <p class="text-sm text-zinc-400 mt-1">Directed by <span class="text-zinc-200 font-medium">${movie.director}</span></p>
+                        </div>
+
+                        <!-- Studio & Tech Spec -->
+                        <div class="p-3 rounded-lg bg-[#09090b] border border-[#27272a] font-mono text-xs space-y-1.5">
+                            <div class="flex justify-between">
+                                <span class="text-zinc-500">STUDIO</span>
+                                <span class="text-zinc-300">${movie.studio}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-zinc-500">FORMAT</span>
+                                <span class="text-zinc-300">${movie.aspectCode}</span>
+                            </div>
+                        </div>
+
+                        <!-- Tags -->
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            ${movie.tags.map(tag => `
+                                <button 
+                                    onclick="closeMovieDrawer(); selectTag('${tag}')"
+                                    class="px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-[#27272a] font-mono text-[11px] text-zinc-300 transition-colors"
+                                >
+                                    #${tag}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Synopsis -->
+                <div class="space-y-2">
+                    <h3 class="font-mono text-xs uppercase tracking-wider text-zinc-500">Synopsis</h3>
+                    <p class="text-sm text-zinc-300 leading-relaxed bg-[#09090b] p-4 rounded-xl border border-[#27272a]">
+                        ${movie.synopsis}
+                    </p>
+                </div>
+
+                <!-- Principal Cast -->
+                <div class="space-y-2">
+                    <h3 class="font-mono text-xs uppercase tracking-wider text-zinc-500">Principal Cast</h3>
+                    <div class="flex flex-wrap gap-2">
+                        ${movie.cast.map(actor => `
+                            <span class="px-3 py-1.5 rounded-lg bg-[#09090b] border border-[#27272a] text-xs text-zinc-300">
+                                ${actor}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Where to Watch (JustWatch / TMDB Watch Providers) -->
+                <div class="space-y-2">
+                    <h3 class="font-mono text-xs uppercase tracking-wider text-zinc-500">Streaming Providers (US)</h3>
+                    <div class="flex flex-wrap gap-2">
+                        ${movie.streaming.map(service => `
+                            <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-zinc-900 border border-[#27272a] text-xs font-medium text-zinc-200">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                <span>${service}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- External Directory Links -->
+                <div class="pt-4 border-t border-[#27272a] grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <a href="${trailerUrl}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition-colors">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        <span>Watch Trailer</span>
+                    </a>
+                    <a href="${letterboxdUrl}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-[#27272a] text-xs font-mono text-zinc-200 transition-colors">
+                        <span>Letterboxd ↗</span>
+                    </a>
+                    <a href="${imdbUrl}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#09090b] hover:bg-zinc-900 border border-[#27272a] text-xs font-mono text-zinc-200 transition-colors">
+                        <span>IMDb ↗</span>
+                    </a>
+                </div>
+            `;
+
+            drawer.classList.remove("hidden");
+            // Trigger reflow for smooth CSS transition
+            requestAnimationFrame(() => {
+                backdrop.classList.remove("opacity-0");
+                panel.classList.remove("translate-x-full");
+            });
+        }
+
+        function updateDrawerBookmarkButton(movieId) {
+            const btn = document.getElementById("drawerBookmarkBtn");
+            const isSaved = state.watchlist.includes(movieId);
+            if (isSaved) {
+                btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/50 bg-emerald-500/15 text-emerald-300 text-xs font-medium transition-colors";
+                btn.innerHTML = `
+                    <svg class="w-3.5 h-3.5" fill="currentColor" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                    </svg>
+                    <span>Saved</span>
+                `;
+            } else {
+                btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#27272a] bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium transition-colors";
+                btn.innerHTML = `
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                    </svg>
+                    <span>Save Film</span>
+                `;
+            }
+        }
+
+        function closeMovieDrawer() {
+            const drawer = document.getElementById("movieDrawer");
+            const backdrop = document.getElementById("drawerBackdrop");
+            const panel = document.getElementById("drawerPanel");
+
+            backdrop.classList.add("opacity-0");
+            panel.classList.add("translate-x-full");
+
+            setTimeout(() => {
+                drawer.classList.add("hidden");
+            }, 220);
+        }
+
+        /**
+         * TMDB Infrastructure & Deployment Code Viewer Modal
+         */
+        const INFRA_FILES = {
+            script: {
+                desc: "Node.js build script (Node 18+) that pulls curated TMDB IDs, credits, and watch providers into a local static JSON file.",
+                code: `// scripts/fetch-movies.js
+// Usage: TMDB_READ_TOKEN="your_token" node scripts/fetch-movies.js
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const TMDB_TOKEN = process.env.TMDB_READ_TOKEN;
+const BASE_URL = 'https://api.themoviedb.org/3';
+
+// Curated list of TMDB Movie IDs + your custom directory tags
+const CURATED_INDEX = [
+  { tmdbId: 335984, tags: ['Sci-Fi', 'Neo-Noir', 'Mind-Bending'] }, // Blade Runner 2049
+  { tmdbId: 496243, tags: ['Thriller', 'Drama'] },                    // Parasite
+  { tmdbId: 264660, tags: ['Sci-Fi', 'Thriller', 'A24', 'Under 2h'] },// Ex Machina
+  { tmdbId: 329865, tags: ['Sci-Fi', 'Drama', 'Mind-Bending'] },      // Arrival
+  { tmdbId: 807,    tags: ['Thriller', 'Neo-Noir', '90s'] }           // Se7en
+];
+
+async function fetchMovieBundle(entry, index) {
+  const url = \`\${BASE_URL}/movie/\${entry.tmdbId}?append_to_response=credits,watch/providers,videos\`;
+  const res = await fetch(url, {
+    headers: {
+      Authorization: \`Bearer \${TMDB_TOKEN}\`,
+      accept: 'application/json'
+    }
+  });
+
+  if (!res.ok) throw new Error(\`TMDB fetch failed for \${entry.tmdbId}: \${res.status}\`);
+  const data = await res.json();
+
+  const director = data.credits?.crew?.find(c => c.job === 'Director')?.name || 'Unknown';
+  const usProviders = data['watch/providers']?.results?.US?.flatrate || [];
+  const trailer = data.videos?.results?.find(v => v.site === 'YouTube' && v.type === 'Trailer');
+
+  return {
+    id: index + 1,
+    tmdbId: data.id,
+    rank: index + 1,
+    title: data.title,
+    year: Number(data.release_date?.slice(0, 4)),
+    director,
+    runtime: data.runtime,
+    rating: Number(data.vote_average.toFixed(1)),
+    tags: entry.tags,
+    posterUrl: data.poster_path ? \`https://image.tmdb.org/t/p/w500\${data.poster_path}\` : null,
+    synopsis: data.overview,
+    cast: (data.credits?.cast || []).slice(0, 4).map(c => c.name),
+    streaming: usProviders.map(p => p.provider_name),
+    imdbId: data.imdb_id,
+    youtubeTrailerKey: trailer?.key || null
+  };
+}
+
+async function buildDirectory() {
+  if (!TMDB_TOKEN) {
+    console.error('Missing TMDB_READ_TOKEN environment variable.');
+    process.exit(1);
+  }
+
+  const results = [];
+  for (let i = 0; i < CURATED_INDEX.length; i++) {
+    console.log(\`Fetching [\${i + 1}/\${CURATED_INDEX.length}] TMDB:\${CURATED_INDEX[i].tmdbId}...\`);
+    const item = await fetchMovieBundle(CURATED_INDEX[i], i);
+    results.push(item);
+  }
+
+  const outPath = path.resolve('public/data/movies.json');
+  await fs.mkdir(path.dirname(outPath), { recursive: true });
+  await fs.writeFile(outPath, JSON.stringify({ updatedAt: new Date().toISOString(), movies: results }, null, 2));
+  console.log(\`✓ Wrote \${results.length} films to \${outPath}\`);
+}
+
+buildDirectory();`
+            },
+            schema: {
+                desc: "Static JSON output served directly from CDN edge with 0ms database latency.",
+                code: `{
+  "updatedAt": "2026-12-12T12:00:00.000Z",
+  "movies": [
+    {
+      "id": 1,
+      "tmdbId": 335984,
+      "rank": 1,
+      "title": "Blade Runner 2049",
+      "year": 2017,
+      "director": "Denis Villeneuve",
+      "runtime": 164,
+      "rating": 8.0,
+      "tags": ["Sci-Fi", "Neo-Noir", "Mind-Bending"],
+      "posterUrl": "https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg",
+      "synopsis": "Young Blade Runner K's discovery of a long-buried secret leads him to track down former Blade Runner Rick Deckard...",
+      "cast": ["Ryan Gosling", "Harrison Ford", "Ana de Armas", "Sylvia Hoeks"],
+      "streaming": ["Max", "Apple TV"],
+      "imdbId": "tt1856101",
+      "youtubeTrailerKey": "gCcx85zbxz4"
+    }
+  ]
+}`
+            },
+            deploy: {
+                desc: "Automated weekly cron workflow via GitHub Actions + Vercel/Cloudflare edge caching headers.",
+                code: `# .github/workflows/sync-movies.yml
+name: Sync TMDB Directory
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Every Monday at 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Hydrate movies.json from TMDB
+        env:
+          TMDB_READ_TOKEN: \${{ secrets.TMDB_READ_TOKEN }}
+        run: node scripts/fetch-movies.js
+      - name: Commit updated index
+        run: |
+          git config user.name "kerro-bot"
+          git config user.email "bot@kerro.film"
+          git add public/data/movies.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: sync TMDB metadata" && git push)
+
+# ---------------------------------------------------------
+# vercel.json (Edge Cache Headers for Instant Directory Loads)
+# ---------------------------------------------------------
+{
+  "headers": [
+    {
+      "source": "/data/movies.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, s-maxage=86400, stale-while-revalidate=604800"
+        }
+      ]
+    }
+  ]
+}`
+            }
+        };
+
+        function openInfraModal() {
+            document.getElementById("infraModal").classList.remove("hidden");
+            switchInfraTab(state.activeInfraTab);
+        }
+
+        function closeInfraModal() {
+            document.getElementById("infraModal").classList.add("hidden");
+        }
+
+        function switchInfraTab(tabKey) {
+            state.activeInfraTab = tabKey;
+            document.querySelectorAll(".infra-tab").forEach(btn => {
+                btn.classList.remove("border-emerald-400", "text-zinc-100");
+                btn.classList.add("border-transparent", "text-zinc-400");
+            });
+            const activeBtn = document.getElementById(`tab-${tabKey}`);
+            activeBtn.classList.remove("border-transparent", "text-zinc-400");
+            activeBtn.classList.add("border-emerald-400", "text-zinc-100");
+
+            const fileObj = INFRA_FILES[tabKey];
+            document.getElementById("infraFileDesc").textContent = fileObj.desc;
+            document.getElementById("infraCodeBlock").textContent = fileObj.code;
+        }
+
+        function copyCurrentInfraCode() {
+            const codeText = INFRA_FILES[state.activeInfraTab].code;
+            const textarea = document.createElement("textarea");
+            textarea.value = codeText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand("copy");
+            document.body.removeChild(textarea);
+
+            const btn = document.getElementById("copyInfraBtn");
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = `<span class="text-emerald-400">✓ COPIED</span>`;
+            setTimeout(() => {
+                btn.innerHTML = originalHtml;
+            }, 1800);
+        }
+
+        /**
+         * Event Listeners & Keyboard Shortcuts (/, Cmd+K, Esc)
+         */
+        document.getElementById("searchInput").addEventListener("input", (e) => {
+            state.searchQuery = e.target.value;
+            renderDirectory();
+        });
+
+        document.addEventListener("keydown", (e) => {
+            const searchInput = document.getElementById("searchInput");
+            const isTyping = document.activeElement === searchInput;
+
+            // '/' or 'Cmd+K' / 'Ctrl+K' to focus search
+            if ((e.key === "/" && !isTyping) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) {
+                e.preventDefault();
+                closeMovieDrawer();
+                closeInfraModal();
+                searchInput.focus();
+                searchInput.select();
+            }
+
+            // 'Escape' to close drawers/modals or clear search focus
+            if (e.key === "Escape") {
+                if (!document.getElementById("movieDrawer").classList.contains("hidden")) {
+                    closeMovieDrawer();
+                } else if (!document.getElementById("infraModal").classList.contains("hidden")) {
+                    closeInfraModal();
+                } else if (isTyping) {
+                    searchInput.blur();
+                }
+            }
+        });
+
+        // Initialize App on Load
+        window.addEventListener("DOMContentLoaded", () => {
+            // Compute telemetry stats
+            const avg = (MOVIES_DATA.reduce((acc, m) => acc + m.rating, 0) / MOVIES_DATA.length).toFixed(1);
+            document.getElementById("totalCountDisplay").textContent = `${MOVIES_DATA.length} FILMS`;
+            document.getElementById("avgRatingDisplay").textContent = avg;
+
+            renderTags();
+            renderDirectory();
+        });
+    </script>
+</body>
+</html>
