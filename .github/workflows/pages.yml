@@ -1,0 +1,63 @@
+name: Build and publish movie directory
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the site
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Build TMDB catalog
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+        run: |
+          if [ -z "$TMDB_READ_TOKEN" ]; then
+            echo "TMDB_READ_TOKEN is not set; publishing the built-in starter catalog."
+          else
+            node scripts/fetch-movies.mjs
+          fi
+
+      - name: Prepare site files
+        run: |
+          mkdir -p _site
+          cp index.html _site/index.html
+          if [ -f data/movies.json ]; then
+            mkdir -p _site/data
+            cp data/movies.json _site/data/movies.json
+          fi
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publish site
+        id: deployment
+        uses: actions/deploy-pages@v4
